@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: none;
+        opacity: 0.1;
+      }
+
+      .cls-2 {
+        fill: #c4c9d9;
+      }
+    </style>
+  </defs>
+  <g id="ic_cz3" transform="translate(56 -62)">
+    <rect id="矩形_7730" data-name="矩形 7730" class="cls-1" width="24" height="24" transform="translate(-56 62)"/>
+    <path id="撤销_2_" data-name="撤销 (2)" class="cls-2" d="M7.238,6.282V2.272c0-.691-.4-.845-.89-.354L.37,7.9a1.254,1.254,0,0,0,0,1.779l5.978,5.978c.5.5.89.333.89-.354V11.717c1.56.129,7.164.321,9.944-3.186A12.823,12.823,0,0,0,19.979,0s-2.04,4.021-5.56,5.551a13.8,13.8,0,0,1-7.18.73Z" transform="matrix(-0.966, -0.259, 0.259, -0.966, -36.404, 84.286)"/>
+  </g>
+</svg>

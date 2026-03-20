@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Photo Editor Component</title>
+  <script src="js/react.production.min.js"></script>
+  <script src="js/react-dom.production.min.js"></script>
+  <script src="js/react-dom-server.browser.production.min.js"></script>
+  <script src="js/styled-components.min.js"></script>
+  <script src="js/no-polyfills.js"></script>
+  <script src="js/livephotoskit.js"></script>
+  <style>
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #fff;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+
+    }
+
+    .container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    #editor-btn {
+      position: absolute;
+      bottom: 20px;
+      left: 0px;
+      display: flex;
+      width: calc(100% - 290px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+    }
+    #editor-btn button {
+      width: 100px;
+      height: 40px;
+      border-radius: 4px;
+      background: #2f56f2;
+      border: none;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 200;
+      cursor: pointer;
+      z-index: 9;
+    }
+    #editor-btn button#export-btn{
+      background: #737373;
+      color: #fff;
+    }
+
+    #editor {
+      width: 100%;
+      height: 100%;
+    }
+
+    .placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      /* background: linear-gradient(180deg, #f8f9fd 0%, #eef2fb 100%); */
+      z-index: 1;
+    }
+
+    .placeholder-card {
+      width: min(560px, calc(100% - 32px));
+      padding: 24px;
+      border: 1px solid #dbe3f5;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 24px 60px rgba(40, 42, 67, 0.12);
+      box-sizing: border-box;
+    }
+
+    .placeholder-card h1 {
+      margin: 0 0 12px;
+      color: #282a43;
+      font-size: 24px;
+    }
+
+    .placeholder-card p {
+      margin: 0 0 10px;
+      color: #555c78;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .placeholder-card code {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #f2f4fb;
+      color: #2f56f2;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .placeholder-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .upload-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 42px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 10px;
+      background: #2f56f2;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(47, 86, 242, 0.24);
+    }
+
+    .upload-button:hover {
+      background: #284ae0;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    #editor .sc-bdVaJa,
+    #editor .jgjjQb {
+      /* background: none !important; */
+    }
+
+    #editor .sc-bdVaJa .sc-qrIAp,
+    #editor .sc-bdVaJa .sc-LKuAh,
+    #editor .jgjjQb .kBENDf,
+    #editor .jgjjQb .kkhGnK {
+      /* height: calc(100% - 82px) !important; */
+      /* background-color: rgb(242, 242, 246)!important;
+      color: rgba(0, 0, 0, 0.9); */
+    }
+
+    #editor [data-test="EditorContainer"]>div:last-child {
+      order: -1;
+      background: #000!important;
+    }
+
+    #editor [data-test="EditorContainer"]>div:last-child>[data-test="MainCanvasActionBar"] {
+      height: 58px !important;
+      color: #fff!important;
+    }
+
+    #editor [data-test="EditorContainer"]>div:last-child>[data-test="MainCanvasActionBar"]>div:nth-child(1) {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] {
+      height: 58px !important;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(1) {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    /* 撤销按钮 */
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(1) button:first-child {
+      font-size: 12px;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(1) button:first-child > div:last-of-type {
+      color: #fff;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(1) button:first-child::before {
+      content: '';
+      display: block;
+      width: 30px;
+      height: 30px;
+      background: url('./static/images/photo-editor/ic_ch2.svg') no-repeat center;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(1) button:first-child:disabled::before {
+      background: url('./static/images/photo-editor/ic_ch3.svg') no-repeat center;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(1) button:first-child:active > div:last-of-type {
+      color: #fff;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(1) button:first-child:active::before {
+      background: url('./static/images/photo-editor/ic_ch1.svg') no-repeat center;
+    }
+
+    /* 恢复按钮 */
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(1) button:last-child {
+      color: #fff;
+      font-size: 12px;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(1) button:last-child > div:last-of-type {
+      color: #fff;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(1) button:last-child::before {
+      content: '';
+      display: block;
+      width: 30px;
+      height: 30px;
+      background: url('./static/images/photo-editor/ic_cz2.svg') no-repeat center;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(1) button:last-child:disabled::before {
+      background: url('./static/images/photo-editor/ic_cz3.svg') no-repeat center;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(1) button:last-child:active > div:last-of-type {
+      color: #555C78;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(1) button:last-child:active::before {
+      background: url('./static/images/photo-editor/ic_cz1.svg') no-repeat center;
+    }
+
+    /* 放大缩小按钮区域 */
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) {
+      position: absolute;
+      right: 20px;
+    }
+
+    /* 放大按钮 */
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) button:first-child div {
+      display: none;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) button:first-child::before {
+      content: '';
+      display: block;
+      width: 30px;
+      height: 30px;
+      background: url('./static/images/photo-editor/ic_sx2.svg') no-repeat center;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) button:first-child::after {
+      content: '缩小';
+      color: #fff;
+      font-size: 12px;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) button:first-child:disabled::before {
+      content: '';
+      background: url('./static/images/photo-editor/ic_sx3.svg') no-repeat center;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) button:first-child:active::before {
+      content: '';
+      background: url('./static/images/photo-editor/ic_sx1.svg') no-repeat center;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) button:first-child:active::after {
+      color: #fff;
+    }
+
+    /* 缩小按钮 */
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) button:last-child div {
+      display: none;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) button:last-child::before {
+      content: '';
+      display: block;
+      width: 30px;
+      height: 30px;
+      background: url('./static/images/photo-editor/ic_fd2.svg') no-repeat center;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) button:last-child::after {
+      content: '放大';
+      color: #fff;
+      font-size: 12px;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) button:last-child:disabled::before {
+      content: '';
+      background: url('./static/images/photo-editor/ic_fd3.svg') no-repeat center;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) button:last-child:active::before {
+      content: '';
+      background: url('./static/images/photo-editor/ic_fd1.svg') no-repeat center;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) button:last-child:active::after {
+      color: #fff;
+    }
+
+    /* 比例展示 */
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) > span {
+      order: 1;
+      display: block;
+      position: relative;
+      margin-left: 10px;
+      top: -8px;
+      width: 50px;
+      height: 22px;
+      border: 1px solid #C4C9D9;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #fff;
+      text-align: center;
+      line-height: 20px;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    #editor [data-test="EditorContainer"] > div:last-child > [data-test="MainCanvasActionBar"] > div:nth-child(2) > span::after {
+      content: '当前比例';
+      position: absolute;
+      left: 0;
+      top: 24px;
+      font-size: 12px;
+      color: #fff;
+      border-radius: 4px;
+    }
+
+
+    #editor [data-test="Toolbar"] li {
+      width: 52px;
+      height: 52px;
+      
+    }
+
+    #editor [data-test="Toolbar"] li button {
+      position: relative;
+    }
+
+    #editor [data-test="Toolbar"] li button::after {
+      display: block;
+      position: absolute;
+      bottom: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      font-size: 12px;
+      color: inherit;
+      content: '选图';
+      letter-spacing: 0;
+    }
+
+    #editor [data-test="Toolbar"] li button svg {
+      margin-top: -15px;
+    }
+
+    #editor [data-test="Toolbar"] ul>div {
+      margin-bottom: 6px;
+    }
+
+    #editor [data-test="Toolbar"] ul>div:nth-child(1) li button::after {
+      content: "变形";
+    }
+
+    #editor [data-test="Toolbar"] ul>div:nth-child(2) li button::after {
+      content: "滤镜";
+    }
+
+    #editor [data-test="Toolbar"] ul>div:nth-child(3) li button::after {
+      content: "调整";
+    }
+
+    #editor [data-test="Toolbar"] ul>div:nth-child(4) li button::after {
+      content: "虚化";
+    }
+
+    #editor [data-test="Toolbar"] ul>div:nth-child(5) li button::after {
+      content: "边框";
+    }
+
+    #editor [data-test="Toolbar"] ul>div:nth-child(6) li button::after {
+      content: "叠加";
+    }
+
+    #editor [data-test="Toolbar"] ul>div:nth-child(7) li button::after {
+      content: "文本";
+    }
+
+    #editor [data-test="Toolbar"] ul>div:nth-child(8) li button::after {
+      content: "贴纸";
+    }
+
+    #editor [data-test="Toolbar"] ul>div:nth-child(9) li button::after {
+      content: "画笔";
+    }
+
+    #editor [data-test="Dialog"] {
+      left: 50%;
+      width: auto !important;
+    }
+
+    #editor [data-test="Dialog"] [data-test="DialogBody"] {
+      padding-top: 20px !important;
+    }
+
+    #editor [data-test="CanvasContainer"] {
+      width: calc(100% - 40px) !important;
+      height: 100% !important;
+      margin: 62px 20px 82px;
+      background: #ffffff;
+    }
+
+    #editor [data-test="SpriteActions"] {
+      background: #f9f9fc;
+    }
+
+    #editor [data-test="SpriteActions"] button {
+      background: #f9f9fc;
+      color: #282a43;
+    }
+
+    #editor [data-test="CropMask"] {
+      box-shadow: 0 0 0 1px rgba(47, 86, 242, 0.6);
+    }
+
+    #editor [data-test="CropTopLeft"]::before,
+    #editor [data-test="CropBottomLeft"]::before,
+    #editor [data-test="CropTopRight"]::before,
+    #editor [data-test="CropBottomRight"]::before {
+      border-color: #2f56f2;
+    }
+
+    #editor [data-test="CropMask"]~div:nth-child(-n + 5) {
+      background-color: #2f56f2;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div id="editor">
+    </div>
+    <div id="placeholder" class="placeholder" style="display: none;">
+      <div class="placeholder-card">
+        <h1>Photo Editor</h1>
+        <p>This page is the HTML version of the Vue component in <code>index.vue</code>.</p>
+        <p>Pass an image with <code>?image=...</code>, call <code>window.renderPhotoEditor({...})</code>, or send
+          <code>postMessage</code> with <code>{ type: 'PHOTO_EDITOR_OPEN', image }</code>.</p>
+        <p>Optional config keys: <code>layout</code>, <code>theme</code>, <code>license</code>,
+          <code>assetBaseUrl</code>, <code>defaultTool</code>, <code>options</code>.</p>
+        <div class="placeholder-actions">
+          <label class="upload-button" for="imageUpload">Upload Image</label>
+          <input id="imageUpload" class="visually-hidden" type="file" accept="image/*">
+        </div>
+      </div>
+    </div>
+    <div id="editor-btn">
+      <button id="export-btn">重选封面图</button>
+      <button id="undo-btn">完成设置</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+
+      var zh = {
+        common: {
+          error: '错误',
+          warning: '警告',
+          color: {
+            colorPicker: {
+              hex: 'Hex',
+              r: 'R',
+              g: 'G',
+              b: 'B',
+              sliderHue: '颜色',
+              sliderOpacity: '颜色透明度',
+            },
+          },
+        },
+        mainCanvasActions: {
+          buttonExport: '导出图像',
+          buttonUndo: '撤消',
+          buttonRedo: '恢复',
+          buttonClose: '关闭',
+        },
+        infoModals: {
+          exporting: {
+            heading: '导出中...',
+            body: '请稍等...',
+          },
+          saving: {
+            heading: '保存中...',
+            body: '请稍等...',
+          },
+          loading: {
+            heading: '加载中...',
+            body: '请稍等...',
+          },
+          resizing: {
+            heading: '大小调整中...',
+            body: '请稍等...',
+          },
+          loadingFonts: {
+            heading: '字体加载中...',
+            body: '请稍等...',
+          },
+          stickerLoading: {
+            heading: '贴纸加载中...',
+            body: '请稍等...',
+          },
+        },
+        errorModals: {
+          imageLoading: {
+            headingDelimiter: ':',
+            body:
+              '无法加载图像。这可能有多种原因，例如文件已损坏或文件类型不受支持',
+            buttonYes: '重新加载',
+          },
+          rendering: {
+            headingDelimiter: ':',
+            body: '图片渲染出错',
+            buttonYes: '重新加载',
+          },
+          fontLoading: {
+            headingDelimiter: ':',
+            heading: '字体加载失败',
+            body: '无法加载以下字体：${error}',
+            buttonNo: '关闭',
+          },
+          webcamUnavailable: {
+            headingDelimiter: ':',
+            body: '无法显示网络摄像头图像（Error: ${error}）',
+            buttonYes: '关闭',
+          },
+          stickerLoading: {
+            headingDelimiter: ':',
+            body: '无法加载贴纸',
+            buttonNo: '关闭',
+          },
+          unexpectedError: {
+            headingDelimiter: ':',
+            body: '发生意外错误 ${error}',
+            buttonYes: '重新加载',
+          },
+        },
+        warningModals: {
+          imageResized: {
+            headingDelimiter: ':',
+            heading: '图像大小调整',
+            body:
+              '您的图像超过了最大大小${megapixels}百万像素，已调整为${width}x${height}像素',
+            buttonYes: '继续',
+          },
+          unsupportedSerializationVersion: {
+            headingDelimiter: ':',
+            body:
+              '您的数据是从旧数据格式还原的，可能不同',
+            buttonYes: '应用更改',
+            buttonNo: '取消',
+          },
+          discardChanges: {
+            headingDelimiter: ':',
+            body:
+              '您有未保存的更改，确实要放弃更改吗？',
+            buttonYes: '放弃更改',
+            buttonNo: '保留更改',
+          },
+          unsavedChanges: {
+            headingDelimiter: ':',
+            body: '您有未保存的更改，确定要退出吗？',
+            buttonYes: '不保存退出',
+            buttonNo: '取消',
+          },
+          unsupportedWebGLRenderer: {
+            body:
+              '在浏览器中检测到可能导致加载时间过长的问题，请尝试其他浏览器。',
+            buttonYes: '继续',
+          },
+        },
+        library: {
+          title: '选图',
+          controls: {
+            buttonUpload: '上传图片',
+            buttonWebcamOpen: '打开网络摄像头',
+            buttonWebcamClose: '关闭网络摄像头',
+            placeholderSearch: '搜索图库',
+            noResults: '没有结果',
+          },
+        },
+        filter: {
+          title: '滤镜',
+          controls: {
+            buttonReset: '移除滤镜',
+            sliderIntensity: '滤镜强度',
+          },
+          categories: {
+            imgly_filter_category_duotone: '双色调',
+            imgly_filter_category_bw: '黑白',
+            imgly_filter_category_vintage: '优质',
+            imgly_filter_category_smooth: '平滑',
+            imgly_filter_category_cold: '寒冷',
+            imgly_filter_category_warm: '温暖',
+            imgly_filter_category_legacy: '遗产',
+          },
+          items: {
+            imgly_lut_celsius: '炼狱',
+            imgly_lut_chest: '板栗',
+            imgly_lut_fixie: '固定',
+            imgly_lut_fridge: '冰箱',
+            imgly_lut_front: '阳光明媚的79年代',
+            imgly_lut_k2: '纯黑',
+            imgly_lut_mellow: '柔和',
+            imgly_lut_sin: '硬质',
+            imgly_lut_texas: '老旧计时器',
+            imgly_lut_ad1920: '公元1920',
+            imgly_lut_ancient: '古老',
+            imgly_lut_bleached: '卡门',
+            imgly_lut_bleachedblue: '乔兰',
+            imgly_lut_blues: '宝丽来',
+            imgly_lut_blueshadows: '和风',
+            imgly_lut_breeze: '莱万特',
+            imgly_lut_bw: '灰色',
+            imgly_lut_classic: '经典',
+            imgly_lut_colorful: '鲜艳',
+            imgly_lut_cool: '活泼',
+            imgly_lut_cottoncandy: '糖果',
+            imgly_lut_creamy: '奶油色',
+            imgly_lut_eighties: '微火',
+            imgly_lut_elder: '可拉风',
+            imgly_lut_evening: '日出',
+            imgly_lut_fall: '苔藓',
+            imgly_lut_food: '食物',
+            imgly_lut_glam: '华丽',
+            imgly_lut_gobblin: '哥布林',
+            imgly_lut_highcarb: '高碳水',
+            imgly_lut_highcontrast: '海康',
+            imgly_lut_k1: 'K1',
+            imgly_lut_k6: 'K6',
+            imgly_lut_kdynamic: '卵石',
+            imgly_lut_keen: '敏锐',
+            imgly_lut_lenin: '柠檬',
+            imgly_lut_litho: '石版画',
+            imgly_lut_lomo: '洛莫',
+            imgly_lut_lomo100: '洛莫 100',
+            imgly_lut_lucid: '清澈',
+            imgly_lut_neat: '整洁',
+            imgly_lut_nogreen: '南瓜',
+            imgly_lut_orchid: '茄子',
+            imgly_lut_pale: '苍白',
+            imgly_lut_pitched: '音调',
+            imgly_lut_plate: '风化',
+            imgly_lut_pola669: '绿光',
+            imgly_lut_polasx: '宝拉 SX',
+            imgly_lut_pro400: '专业 400',
+            imgly_lut_quozi: '曲子',
+            imgly_lut_sepiahigh: '棕褐色',
+            imgly_lut_settled: '舒适',
+            imgly_lut_seventies: '七十年代',
+            imgly_lut_soft: '柔软',
+            imgly_lut_steel: '钢铁',
+            imgly_lut_summer: '夏天',
+            imgly_lut_sunset: '金色',
+            imgly_lut_tender: '和善',
+            imgly_lut_twilight: '暮色',
+            imgly_lut_winter: '软软的',
+            imgly_lut_x400: '浅灰',
+            imgly_duotone_desert: '沙漠',
+            imgly_duotone_peach: '桃',
+            imgly_duotone_clash: '冲突',
+            imgly_duotone_plum: '李子',
+            imgly_duotone_breezy: '微风',
+            imgly_duotone_deepblue: '深蓝',
+            imgly_duotone_frog: '青蛙',
+            imgly_duotone_sunset: '日落',
+          },
+        },
+        adjustment: {
+          title: '调整',
+          controls: {
+            buttonReset: '重置调整',
+          },
+          categories: {
+            basics: '基本',
+            refinements: '进阶',
+          },
+          items: {
+            brightness: '亮度',
+            saturation: '饱和度',
+            contrast: '对比度',
+            gamma: '伽马校正',
+            sharpness: '锐度',
+            clarity: '清晰度',
+            exposure: '曝光',
+            shadows: '阴影',
+            highlights: '强光',
+            whites: '白色',
+            blacks: '黑色',
+            temperature: '色温',
+          },
+        },
+        focus: {
+          title: '虚化',
+          controls: {
+            buttonReset: '移除虚化',
+            sliderIntensity: '虚化强度',
+          },
+          items: {
+            radial: '径向',
+            mirrored: '镜像',
+            linear: '线性',
+            gaussian: '高斯',
+          },
+          history: {
+            focusPosition: '焦点位置',
+            focusSize: '焦点尺寸',
+          },
+        },
+        overlay: {
+          title: '叠加',
+          controls: {
+            buttonReset: '移除叠加',
+            sliderOpacity: '叠加透明度',
+            carouselBlendMode: '叠加混合模式',
+            blendModeNormal: '普通',
+            blendModeOverlay: '叠加',
+            blendModeHardLight: '强光',
+            blendModeSoftLight: '柔光',
+            blendModeMultiply: '复合光',
+            blendModeDarken: '变暗',
+            blendModeLighten: '变亮',
+            blendModeScreen: '荧屏',
+            blendModeColorBurn: '颜色加深',
+            tabOpacity: '透明度',
+            tabBlendMode: '混合模式',
+          },
+          items: {
+            imgly_overlay_bokeh: '散景',
+            imgly_overlay_chop: '劈',
+            imgly_overlay_clouds: '云',
+            imgly_overlay_golden: '金色',
+            imgly_overlay_grain: '粮食',
+            imgly_overlay_hearts: '心',
+            imgly_overlay_lightleak1: '漏光1',
+            imgly_overlay_lightleak2: '漏光2',
+            imgly_overlay_metal: '金属',
+            imgly_overlay_mosaic: '马赛克',
+            imgly_overlay_painting: '绘画',
+            imgly_overlay_paper: '纸',
+            imgly_overlay_rain: '雨',
+            imgly_overlay_vintage: '优质的',
+            imgly_overlay_wall1: '墙',
+            imgly_overlay_wall2: '墙 2',
+            imgly_overlay_wood: '木头',
+          },
+        },
+        sticker: {
+          title: '贴纸',
+          controls: {
+            buttonUpload: '上传贴纸',
+            sliderOpacity: '贴纸透明度',
+            selectColor: '贴纸颜色',
+            tabColor: '颜色',
+            tabOpacity: '透明度',
+          },
+          categories: {
+            imgly_sticker_emoticons: '表情',
+            imgly_sticker_shapes: '形状',
+            imgly_sticker_custom: '自定义',
+          },
+          items: {
+            imgly_sticker_emoticons_alien: 'Alien',
+            imgly_sticker_emoticons_angel: 'Angel',
+            imgly_sticker_emoticons_angry: 'Angry',
+            imgly_sticker_emoticons_anxious: 'Anxious',
+            imgly_sticker_emoticons_asleep: 'Asleep',
+            imgly_sticker_emoticons_attention: 'Attention',
+            imgly_sticker_emoticons_baby_chicken: 'Baby Chicken',
+            imgly_sticker_emoticons_batman: 'Batman',
+            imgly_sticker_emoticons_beer: 'Beer',
+            imgly_sticker_emoticons_black: 'Black',
+            imgly_sticker_emoticons_blue: 'Blue',
+            imgly_sticker_emoticons_blush: 'Blush',
+            imgly_sticker_emoticons_boxer: 'Boxer',
+            imgly_sticker_emoticons_business: 'Business',
+            imgly_sticker_emoticons_chicken: 'Chicken',
+            imgly_sticker_emoticons_cool: 'Cool',
+            imgly_sticker_emoticons_cry: 'Cry',
+            imgly_sticker_emoticons_deceased: 'Deceased',
+            imgly_sticker_emoticons_devil: 'Devil',
+            imgly_sticker_emoticons_duckface: 'Duckface',
+            imgly_sticker_emoticons_furious: 'Furious',
+            imgly_sticker_emoticons_grin: 'Grin',
+            imgly_sticker_emoticons_guitar: 'Guitar',
+            imgly_sticker_emoticons_harry_potter: 'Harry Potter',
+            imgly_sticker_emoticons_hippie: 'Hippie',
+            imgly_sticker_emoticons_hitman: 'Hitman',
+            imgly_sticker_emoticons_humourous: 'Humourous',
+            imgly_sticker_emoticons_idea: 'Idea',
+            imgly_sticker_emoticons_impatient: 'Impatient',
+            imgly_sticker_emoticons_kiss: 'Kiss',
+            imgly_sticker_emoticons_kisses: 'Kisses',
+            imgly_sticker_emoticons_laugh: 'Laugh',
+            imgly_sticker_emoticons_loud_cry: 'Loud Cry',
+            imgly_sticker_emoticons_loving: 'Loving',
+            imgly_sticker_emoticons_masked: 'Masked',
+            imgly_sticker_emoticons_music: 'Music',
+            imgly_sticker_emoticons_nerd: 'Nerd',
+            imgly_sticker_emoticons_ninja: 'Ninja',
+            imgly_sticker_emoticons_not_speaking_to_you: 'Not speaking to you',
+            imgly_sticker_emoticons_pig: 'Pig',
+            imgly_sticker_emoticons_pumpkin: 'Pumpkin',
+            imgly_sticker_emoticons_question: 'Question',
+            imgly_sticker_emoticons_rabbit: 'Rabbit',
+            imgly_sticker_emoticons_sad: 'Sad',
+            imgly_sticker_emoticons_sick: 'Sick',
+            imgly_sticker_emoticons_skateboard: 'Skateboard',
+            imgly_sticker_emoticons_skull: 'Skull',
+            imgly_sticker_emoticons_sleepy: 'Sleepy',
+            imgly_sticker_emoticons_smile: 'Smile',
+            imgly_sticker_emoticons_smoking: 'Smoking',
+            imgly_sticker_emoticons_sobbing: 'Sobbing',
+            imgly_sticker_emoticons_star: 'Star',
+            imgly_sticker_emoticons_steaming_furious: 'Steaming Furious',
+            imgly_sticker_emoticons_sunbathing: 'Sunbathing',
+            imgly_sticker_emoticons_tired: 'Tired',
+            imgly_sticker_emoticons_tongue_out_wink: 'Tongue out wink',
+            imgly_sticker_emoticons_wave: 'Wave',
+            imgly_sticker_emoticons_wide_grin: 'Wide Grin',
+            imgly_sticker_emoticons_wink: 'Wink',
+            imgly_sticker_emoticons_wrestler: 'Wrestler',
+            imgly_sticker_shapes_arrow_02: 'Arrow 1',
+            imgly_sticker_shapes_arrow_03: 'Arrow 2',
+            imgly_sticker_shapes_badge_01: 'Badge 1',
+            imgly_sticker_shapes_badge_11: 'Badge 5',
+            imgly_sticker_shapes_badge_12: 'Badge 6',
+            imgly_sticker_shapes_badge_13: 'Badge 7',
+            imgly_sticker_shapes_badge_15: 'Badge 8',
+            imgly_sticker_shapes_badge_18: 'Badge 9',
+            imgly_sticker_shapes_badge_19: 'Badge 10',
+            imgly_sticker_shapes_badge_20: 'Badge 11',
+            imgly_sticker_shapes_badge_28: 'Badge 12',
+            imgly_sticker_shapes_badge_32: 'Badge 13',
+            imgly_sticker_shapes_badge_35: 'Badge 14',
+            imgly_sticker_shapes_badge_36: 'Badge 15',
+            imgly_sticker_shapes_badge_04: 'Badge 2',
+            imgly_sticker_shapes_badge_06: 'Badge 3',
+            imgly_sticker_shapes_badge_08: 'Badge 4',
+            imgly_sticker_shapes_spray_01: 'Spray 1',
+            imgly_sticker_shapes_spray_03: 'Spray 2',
+            imgly_sticker_shapes_spray_04: 'Spray 3',
+          },
+          canvasActions: {
+            buttonDelete: '删除',
+            buttonBringToFront: '移到前面',
+            buttonDuplicate: '复制',
+            buttonFlipHorizontal: '翻转',
+            buttonFlipVertical: '翻转',
+          },
+          history: {
+            add: '贴纸',
+            resize: '调整贴纸大小',
+            position: '贴纸位置',
+            color: '贴纸颜色',
+            delete: '删除贴纸',
+            order: '贴纸顺序',
+            opacity: '贴纸透明度',
+            flip: '贴纸翻转',
+          },
+        },
+        text: {
+          title: '文本',
+          controls: {
+            buttonNew: '新文本',
+            dropdownFontFamily: '字体',
+            textFontSize: '字号',
+            selectAlignment: '对齐方式',
+            selectFontColor: '字体颜色',
+            selectBackgroundColor: '背景颜色',
+            sliderLineSpacing: '行间距',
+            tabColor: '颜色',
+            tabBgColor: '背景颜色',
+            tabAlignment: '对齐方式',
+            tabLineHeight: '行高',
+            tabFontSize: '字号',
+          },
+          canvasControls: {
+            placeholderText: '写点什么',
+            buttonSave: '完成',
+            buttonClose: '取消',
+            inputText: '输入文本',
+          },
+          canvasActions: {
+            buttonEdit: '编辑',
+            buttonDelete: '删除',
+            buttonBringToFront: '移到前面',
+            buttonDuplicate: '复制',
+          },
+          history: {
+            add: '文本',
+            edit: '文本编辑',
+            resize: '调整文本大小',
+            position: '文本位置',
+            alignment: '对齐方式',
+            textColor: '文本颜色',
+            backgroundColor: '文本背景颜色',
+            fontFamily: '字体',
+            fontStyle: '字体样式',
+            lineSpacing: '行距',
+            width: '文本宽度',
+            delete: '删除文字',
+            order: '文本排序',
+          },
+        },
+        textdesign: {
+          title: '文字设计',
+          controls: {
+            buttonNew: '新的文字设计',
+            buttonShuffle: '随机布局',
+            selectColor: '文本颜色',
+            tabColor: '颜色',
+            tabShuffle: '随机',
+          },
+          canvasControls: {
+            placeholderText: '写一些有风格的东西',
+            buttonSave: '完成',
+            buttonClose: '关闭',
+            inputText: '输入文本',
+          },
+          canvasActions: {
+            buttonEdit: '编辑',
+            buttonInvert: '倒置',
+            buttonDelete: '删除',
+            buttonBringToFront: '移到前面',
+            buttonDuplicate: '复制',
+          },
+          history: {
+            add: '文字设计',
+            edit: '编辑设计文本',
+            resize: '调整设计文本大小',
+            position: '设计文本位置',
+            color: '设计文本颜色',
+            shuffle: '随机文本设计',
+            invert: '倒置文本设计',
+            padding: '文本设计填充',
+            order: '文本设计排序',
+            delete: '删除文本设计',
+          },
+        },
+        frame: {
+          title: '边框',
+          controls: {
+            buttonReset: '移除边框',
+            sliderOpacity: '边框透明度',
+            sliderSize: '边框尺寸',
+            selectColor: '边框颜色',
+            tabColor: '颜色',
+            tabOpacity: '透明度',
+            tabSize: '尺寸',
+          },
+          items: {
+            imgly_frame_dia: '钻石',
+            imgly_frame_art_decor: '艺术装饰',
+            imgly_frame_black_passepartout: '黑色',
+            imgly_frame_lowpoly_shadow: '低多边形',
+            imgly_frame_wood_passepartout: '木头',
+          },
+        },
+        brush: {
+          title: '画笔',
+          controls: {
+            buttonReset: '移除画笔',
+            sliderSize: '画笔大小',
+            sliderHardness: '画笔硬度',
+            selectColor: '画笔颜色',
+            tabSize: '尺寸',
+            tabHardness: '硬度',
+            tabColor: '颜色',
+          },
+          history: {
+            brushStroke: '画笔描边',
+          },
+        },
+        transform: {
+          title: '变形',
+          controls: {
+            buttonReset: '重置为默认',
+            checkboxKeepResolution: '保持分辨率',
+            inputCropSize: '裁剪尺寸',
+            inputHeight: 'h',
+            inputWidth: 'w',
+            tabFlipAndRotate: '翻转&旋转',
+            tabResolution: '分辨率',
+            tabCropSize: '裁剪尺寸',
+          },
+          categories: {
+            imgly_transforms_common: '常见的',
+            imgly_transforms_facebook: 'Facebook',
+            imgly_transforms_twitter: 'Twitter',
+            imgly_transforms_instagram: 'Instagram',
+          },
+          items: {
+            imgly_transform_common_custom: '自定义',
+            imgly_transform_common_square: '方形',
+            imgly_transform_common_4: '4:3',
+            imgly_transform_common_16: '16:9',
+            imgly_transform_common_3: '3:4',
+            imgly_transform_common_9: '9:16',
+            imgly_transform_facebook_profile: '轮廓',
+            imgly_transform_facebook_title: '标题',
+            imgly_transform_facebook_post: '邮件',
+            imgly_transform_instagram_story: '故事',
+            imgly_transform_instagram_landscape: '风景',
+            imgly_transform_instagram_portrait: '肖像',
+            imgly_transform_instagram_square: '方形',
+            imgly_transform_twitter_profile: '轮廓',
+            imgly_transform_twitter_title: '标题',
+            imgly_transform_twitter_post: '邮件',
+          },
+          transformActions: {
+            buttonFlipHorizontal: '水平翻转',
+            buttonFlipVertical: '垂直翻转',
+            buttonRotateClockwise: '顺时针旋转',
+            buttonRotateAntiClockwise: '逆时针旋转',
+          },
+        },
+        custom: {
+          title: 'Custom',
+        }
+      }
+      let assetBaseUrl = "https://imgly.haidongxinxi.com/imgly/assets";
+      const supportedUis = ["advanced", "basic"];
+      const supportedThemes = ["dark", "light"];
+      const isFileProtocol = window.location.protocol === "file:";
+      const localJsonFallbacks = {
+        "static/libraries/unsplash/metadata.json": {
+          categories: [
+            {
+              name: "Urban",
+              coverImage: "static/libraries/unsplash/categories/urban.jpg",
+              searchQuery: "Urban"
+            },
+            {
+              name: "Pattern",
+              coverImage: "static/libraries/unsplash/categories/pattern.jpg",
+              searchQuery: "Pattern"
+            },
+            {
+              name: "Plants",
+              coverImage: "static/libraries/unsplash/categories/plants.jpg",
+              searchQuery: "Plants"
+            },
+            {
+              name: "Water",
+              coverImage: "static/libraries/unsplash/categories/water.jpg",
+              searchQuery: "Water"
+            },
+            {
+              name: "Nature",
+              coverImage: "static/libraries/unsplash/categories/urban.jpg",
+              searchQuery: "Nature"
+            }
+          ],
+          images: []
+        }
+      };
+      const editTypes = {
+        transform: "Image Crop",
+        text: "Image Text",
+        sticker: "Sticker",
+        frame: "Frame",
+        filter: "Filter",
+        adjustment: "Adjustment",
+        focus: "Focus",
+        overlay: "Overlay",
+        brush: "Brush"
+      };
+
+      const state = {
+        editor: null,
+        image: null,
+        zoomIn: null,
+        zoomOut: null,
+        keyCode: 0,
+        flag: false,
+        config: null
+      };
+
+      const editorEl = document.getElementById("editor");
+      const placeholderEl = document.getElementById("placeholder");
+      const imageUploadEl = document.getElementById("imageUpload");
+      const exportBtn = document.getElementById("export-btn");
+      const undoBtn = document.getElementById("undo-btn");
+
+      exportBtn.addEventListener("click", function (event) {//重选封面图
+        imageUploadEl.click();
+      });
+
+      undoBtn.addEventListener("click", async function () {
+        const base64 = await window.$pesdk.export({
+            exportType: "data-url",
+            quality: 1,
+            enableDownload: false,
+            preventExportEvent: true,
+          });
+          window.lastPhotoEditorExport = base64;
+          console.log('window.lastPhotoEditorExport', window.lastPhotoEditorExport);
+          window.parent.postMessage({ type: "PHOTO_EDITOR_EXPORT", payload: base64 }, "*");
+      });
+      function normalizeAssetPath (value) {
+        if (!value || typeof value !== "string") {
+          return "";
+        }
+
+        let normalized = value.replace(/\\/g, "/");
+
+        try {
+          if (/^[a-zA-Z][a-zA-Z\d+.-]*:/.test(normalized)) {
+            normalized = new URL(normalized, window.location.href).pathname;
+          }
+        } catch (error) {
+          normalized = value.replace(/\\/g, "/");
+        }
+
+        normalized = normalized.split("?")[0].split("#")[0];
+        normalized = normalized.replace(/^\/([A-Za-z]:\/)/, "$1");
+        normalized = normalized.replace(/^\.?\//, "");
+
+        return decodeURIComponent(normalized);
+      }
+
+      function resolveAssetUrl (value) {
+        if (!value || typeof value !== "string") {
+          return value;
+        }
+
+        if (value.startsWith("data:") || value.startsWith("blob:")) {
+          return value;
+        }
+
+        if (/^[a-zA-Z]:[\\/]/.test(value)) {
+          return encodeURI("file:///" + value.replace(/\\/g, "/"));
+        }
+
+        if (/^[a-zA-Z][a-zA-Z\d+.-]*:/.test(value)) {
+          return value;
+        }
+
+        return new URL(value, window.location.href).href;
+      }
+
+      function getLocalJsonFallback (value) {
+        const normalized = normalizeAssetPath(value);
+        const fallbackKey = Object.keys(localJsonFallbacks).find(function (key) {
+          return normalized === key || normalized.endsWith("/" + key) || normalized.endsWith(key);
+        });
+
+        return fallbackKey ? localJsonFallbacks[fallbackKey] : null;
+      }
+
+      function installLocalFetchFallback () {
+        if (!isFileProtocol || !window.fetch || window.__localFetchFallbackInstalled) {
+          return;
+        }
+
+        const nativeFetch = window.fetch.bind(window);
+
+        window.fetch = function (input, init) {
+          const requestUrl = typeof input === "string" ? input : input && input.url;
+          const fallbackData = getLocalJsonFallback(requestUrl);
+
+          if (fallbackData) {
+            const body = JSON.stringify(fallbackData);
+            return Promise.resolve(
+              new Response(body, {
+                status: 200,
+                headers: {
+                  "Content-Type": "application/json"
+                }
+              })
+            );
+          }
+
+          return nativeFetch(input, init);
+        };
+
+        window.__localFetchFallbackInstalled = true;
+      }
+
+      installLocalFetchFallback();
+
+
+
+      function normalizeConfig (rawConfig) {
+        const config = Object.assign(
+          {
+            layout: "advanced",
+            theme: "dark",
+            license: "321",
+            imagePath: "",
+            assetBaseUrl: assetBaseUrl,
+            options: {},
+            defaultTool: "transform",
+            isSynthesize: false
+          },
+          rawConfig || {}
+        );
+
+        if (!supportedUis.includes(config.layout)) {
+          config.layout = "advanced";
+        }
+
+        if (!supportedThemes.includes(config.theme)) {
+          config.theme = "dark";
+        }
+
+        if (!config.defaultTool || typeof config.defaultTool !== "string") {
+          config.defaultTool = "transform";
+        }
+
+        return config;
+      }
+
+      function getQueryConfig () {
+        const params = new URLSearchParams(window.location.search);
+        return {
+          imagePath: params.get("image") || params.get("src") || params.get("url") || "",
+          layout: params.get("layout") || "advanced",
+          theme: params.get("theme") || "dark",
+          defaultTool: params.get("defaultTool") || "transform",
+          license: params.get("license") || "321",
+          assetBaseUrl: params.get("assetBaseUrl") || assetBaseUrl,
+        };
+      }
+
+      function setPlaceholderVisible (visible) {
+        placeholderEl.classList.toggle("hidden", !visible);
+      }
+
+      function removeEvent () {
+        document.removeEventListener("keydown", setKeycode);
+        document.removeEventListener("keyup", clearKeycode);
+        document.removeEventListener("mousewheel", mouseWheel);
+        state.flag = false;
+      }
+
+      function setKeycode (event) {
+        state.keyCode = event.keyCode;
+      }
+
+      function clearKeycode () {
+        state.keyCode = 0;
+      }
+
+      function mouseWheel (event) {
+        if (state.keyCode !== 17) {
+          return;
+        }
+
+        if (event.wheelDelta > 0) {
+          state.zoomIn && state.zoomIn.click();
+        } else {
+          state.zoomOut && state.zoomOut.click();
+        }
+      }
+
+      function listenKeyDown () {
+        if (state.flag) {
+          return;
+        }
+
+        document.addEventListener("keydown", setKeycode);
+        document.addEventListener("keyup", clearKeycode);
+        document.addEventListener("mousewheel", mouseWheel);
+        state.flag = true;
+      }
+
+      async function localToBase64 (path) {
+        if (!path) {
+          throw new Error("Missing image path.");
+        }
+
+        if (path instanceof File || path instanceof Blob) {
+          return new Promise(function (resolve, reject) {
+            const reader = new FileReader();
+            reader.onload = function () {
+              resolve(reader.result);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(path);
+          });
+        }
+
+        if (path.startsWith("data:")) {
+          return path;
+        }
+
+        if (typeof path === "string" && isFileProtocol) {
+          return resolveAssetUrl(path);
+        }
+
+        const response = await fetch(resolveAssetUrl(path));
+        if (!response.ok) {
+          throw new Error("Failed to load image: " + response.status);
+        }
+
+        const blob = await response.blob();
+        return new Promise(function (resolve, reject) {
+          const reader = new FileReader();
+          reader.onload = function () {
+            resolve(reader.result);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function createImage (imagePath) {
+        if (!imagePath) {
+          return null;
+        }
+
+        const img = new Image();
+        const base64 = await localToBase64(imagePath);
+
+        return new Promise(function (resolve, reject) {
+          img.onload = function () {
+            resolve(img);
+          };
+          img.onerror = function () {
+            reject(new Error("Image failed to load."));
+          };
+          img.src = base64;
+        });
+      }
+
+      async function destroyEditor () {
+        removeEvent();
+
+        if (state.editor && typeof state.editor.dispose === "function") {
+          state.editor.dispose();
+        }
+
+        state.editor = null;
+        state.zoomIn = null;
+        state.zoomOut = null;
+        editorEl.innerHTML = "";
+      }
+
+      function buildEditorOptions (config, image) {
+        console.log('PhotoEditorSDK', window);
+
+        return Object.assign({}, config.options || {}, {
+          defaultTool: config.defaultTool,
+          image: image,
+          layout: config.layout,
+          theme: config.theme,
+          container: editorEl,
+          license: config.license,
+          assetBaseUrl: config.assetBaseUrl,
+          mainCanvasActions:
+            window.PhotoEditorSDK && window.PhotoEditorSDK.CanvasAction
+              ? [
+                window.PhotoEditorSDK.CanvasAction.UNDO,
+                window.PhotoEditorSDK.CanvasAction.REDO
+              ]
+              : undefined,
+          language: "zh",
+          tools: ["transform", "filter", "adjustment", "focus", "frame", "overlay", "text", "sticker", "brush"],
+          custom: {
+            languages: {
+              zh: zh,
+            },
+            themes: {
+              light: {
+                tooltip: {
+                  background: "rgba(34, 34, 34, 0)",
+                  foreground: "rgba(196, 210, 217, 0)"
+                },
+                toolbar: {
+                  background: "#F2F2F6"
+                },
+                toolControlBar: {
+                  background: "#F9F9FC",
+                  titleForeground: "#282A43"
+                },
+                button: {
+                  outlinedPrimaryBackground: "#FFFFFF",
+                  outlinedPrimaryForeground: "#282A43",
+                  outlinedSecondaryBackground: "#FFFFFF",
+                  outlinedSecondaryForeground: "#282A43"
+                }
+              }
+            },
+            measurements: {
+              advancedUIToolbar: {
+                width: 59
+              }
+            }
+          }
+        });
+      }
+
+      function bindEditorEvents () {
+        if (!state.editor || typeof state.editor.on !== "function") {
+          return;
+        }
+
+        const uiEvent = window.PhotoEditorSDK && window.PhotoEditorSDK.UIEvent;
+        const toolEnterEvent = uiEvent && uiEvent.TOOL_ENTER ? uiEvent.TOOL_ENTER : null;
+
+        if (toolEnterEvent) {
+          state.editor.on(toolEnterEvent, function (tool) {
+            if (["library", "filter", "adjustment", "frame", "overlay"].includes(tool)) {
+              state.zoomIn = document.querySelector('button[data-test="Zoom in"]');
+              state.zoomOut = document.querySelector('button[data-test="MainBarButtonZoom"]');
+              listenKeyDown();
+            } else {
+              removeEvent();
+            }
+          });
+        }
+
+        state.editor.on("export", function (payload) {
+          window.lastPhotoEditorExport = payload;
+          window.parent.postMessage({ type: "PHOTO_EDITOR_EXPORT", payload: payload }, "*");
+        });
+      }
+
+      async function renderUi (rawConfig) {
+        console.log('renderUi', rawConfig);
+        const config = normalizeConfig(rawConfig);
+        state.config = config;
+
+        if (!window.PhotoEditorSDK) {
+          throw new Error("PhotoEditorSDK is not loaded.");
+        }
+
+        const image = await createImage(config.imagePath);
+        state.image = image;
+
+        if (!image) {
+          setPlaceholderVisible(true);
+          return null;
+        }
+
+        await destroyEditor();
+        setPlaceholderVisible(false);
+
+        const editorOptions = buildEditorOptions(config, image);
+        console.log('editorOptions', editorOptions);
+        const uiApi = window.PhotoEditorSDK.PhotoEditorSDKUI;
+
+        if (!uiApi || typeof uiApi.init !== "function") {
+          throw new Error("PhotoEditorSDK.PhotoEditorSDKUI.init is not available.");
+        }
+
+        state.editor = await uiApi.init(editorOptions);
+        window.$pesdk = state.editor;
+        window.$pesdk.on(window.PhotoEditorSDK.UIEvent.TOOL_ENTER, function (res) {
+          console.log('tool123445', res);
+        });
+        window.currentPhotoEditor = state.editor;
+
+        bindEditorEvents();
+
+
+
+        return state.editor;
+      }
+
+      document.addEventListener("keydown", async function (event) {
+        if (event.key === "Enter" || event.keyCode === 13) {
+          const base64 = await window.$pesdk.export({
+            exportType: "data-url",
+            quality: 1,
+            enableDownload: false,
+            preventExportEvent: true,
+          });
+          console.log('base64', base64);
+        }
+      });
+
+      
+      window.renderPhotoEditor = function (config) {
+        
+        const merged = Object.assign({}, getQueryConfig(), window.PHOTO_EDITOR_CONFIG || {}, config || {});
+        console.log('renderPhotoEditor11', merged);
+        return renderUi(merged);
+      };
+      window.addEventListener("beforeunload", function () {
+        removeEvent();
+      });
+
+      imageUploadEl.addEventListener("change", function (event) {//图片上传
+        const file = event.target.files && event.target.files[0];
+        if (!file) {
+          return;
+        }
+
+        window.renderPhotoEditor({
+          imagePath: file
+        }).catch(function (error) {
+          console.error(error);
+          setPlaceholderVisible(true);
+        });
+
+        imageUploadEl.value = "";
+      });
+
+      const initialConfig = Object.assign({}, getQueryConfig(), window.PHOTO_EDITOR_CONFIG || {});
+      if (initialConfig.imagePath) {
+        window.renderPhotoEditor(initialConfig).catch(function (error) {
+          console.error(error);
+          setPlaceholderVisible(true);
+        });
+      }
+    })();
+  </script>
+</body>
+
+</html>

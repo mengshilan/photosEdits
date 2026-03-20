@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <style>
+      .cls-1, .cls-2, .cls-3 {
+        fill: none;
+      }
+
+      .cls-1 {
+        opacity: 0.1;
+      }
+
+      .cls-2, .cls-3 {
+        stroke: #c4c9d9;
+        stroke-width: 2px;
+      }
+
+      .cls-3 {
+        stroke-linecap: round;
+      }
+    </style>
+  </defs>
+  <g id="ic_sx3" transform="translate(-290 -62)">
+    <rect id="矩形_7724" data-name="矩形 7724" class="cls-1" width="24" height="24" transform="translate(290 62)"/>
+    <g id="组_2842" data-name="组 2842" transform="translate(-1.061 -1.061)">
+      <rect id="矩形_7719" data-name="矩形 7719" class="cls-2" width="16" height="16" rx="8" transform="translate(294 66)"/>
+      <path id="路径_2232" data-name="路径 2232" class="cls-3" d="M314.386,80.73h6" transform="translate(-15.386 -6.73)"/>
+      <path id="路径_2233" data-name="路径 2233" class="cls-3" d="M314.386,80.73h6" transform="translate(142.659 -199.511) rotate(45)"/>
+    </g>
+  </g>
+</svg>
